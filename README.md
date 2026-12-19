@@ -1,7 +1,7 @@
 # Market Game
 
-A small text game in Python. Buy and sell coffee, perfume and umbrellas,
-and turn 1000 coins into 1500 in 10 days.
+A small text game in Python. Buy and sell coffee, perfume, umbrellas
+and teddy bears, and turn 1000 coins into 1500 in 10 days.
 
 Every day brings a rumor about one product. If it is true, tomorrow's price moves
 the way you expect. One in four rumors is false, and then the price moves the other way.

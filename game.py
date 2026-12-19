@@ -5,7 +5,7 @@ START_MONEY = 1000
 GOAL = 1500
 DAYS = 10
 
-START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90}
+START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90, "teddy": 60}
 
 # Each rumor: text, product, expected price change in percent
 RUMORS = [
@@ -17,6 +17,8 @@ RUMORS = [
     ("Young people are switching from coffee to tea.", "coffee", -25),
     ("A famous singer loves this perfume.", "perfume", 25),
     ("Cheap copies of the perfume are everywhere.", "perfume", -30),
+    ("Teddy bears are this year's favorite gift.", "teddy", 30),
+    ("Children only want video games now.", "teddy", -25),
 ]
 RUMOR_IS_TRUE = 0.75  # 3 out of 4 rumors turn out to be true
 
