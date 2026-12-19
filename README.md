@@ -14,6 +14,8 @@ py game.py
 
 Commands: `buy coffee 2`, `sell coffee 1`, `next`, `quit`
 
+Your best score is saved in `best_score.txt` next to the game.
+
 ## Test
 
 ```

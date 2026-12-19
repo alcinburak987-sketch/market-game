@@ -1,6 +1,8 @@
 import io
+import tempfile
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 import game
@@ -18,6 +20,14 @@ class GameTest(unittest.TestCase):
     def setUp(self):
         self.prices = {"coffee": 40, "perfume": 250}
         self.stock = {"coffee": 2, "perfume": 0}
+
+        # Use a temporary file so the tests never touch the real best score
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.score_file = Path(folder.name) / "best_score.txt"
+        patcher = patch("game.BEST_SCORE_FILE", self.score_file)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_buy_takes_money_and_adds_stock(self):
         money, _ = game.buy(100, self.stock, self.prices, "coffee", 2)
@@ -64,6 +74,26 @@ class GameTest(unittest.TestCase):
         text = run_game(["Ada"] + wrong + ["quit"])
         self.assertEqual(text.count("Try:"), len(wrong))
         self.assertIn("Goodbye!", text)
+
+    def test_best_score_is_zero_without_a_usable_file(self):
+        self.assertEqual(game.load_best_score(), 0)
+        self.score_file.write_text("broken")
+        self.assertEqual(game.load_best_score(), 0)
+
+    def test_first_finished_game_saves_the_best_score(self):
+        text = run_game(["Ada"] + ["next"] * game.DAYS)
+        self.assertIn("New best score!", text)
+        self.assertEqual(game.load_best_score(), 1000)
+
+    def test_lower_result_keeps_the_best_score(self):
+        game.save_best_score(1800)
+        text = run_game(["Ada"] + ["next"] * game.DAYS)
+        self.assertIn("The best score is still 1800 coins.", text)
+        self.assertEqual(game.load_best_score(), 1800)
+
+    def test_quitting_does_not_save_a_score(self):
+        run_game(["Ada", "quit"])
+        self.assertFalse(self.score_file.exists())
 
 
 if __name__ == "__main__":

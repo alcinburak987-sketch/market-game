@@ -1,5 +1,8 @@
 """Market Game: buy and sell everyday products before the prices change."""
 import random
+from pathlib import Path
+
+BEST_SCORE_FILE = Path(__file__).with_name("best_score.txt")
 
 START_MONEY = 1000
 GOAL = 1500
@@ -64,6 +67,19 @@ def next_day(prices, rumor):
     return is_true
 
 
+def load_best_score():
+    """Return the saved best score, or 0 if there is none yet."""
+    try:
+        return int(BEST_SCORE_FILE.read_text())
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def save_best_score(score):
+    """Write the best score to a file so it is kept after the game closes."""
+    BEST_SCORE_FILE.write_text(str(score))
+
+
 def show_day(day, money, stock, prices, rumor):
     """Print everything the player needs to decide."""
     print(f"\n--- Day {day} of {DAYS} ---")
@@ -99,6 +115,9 @@ def main():
     print("Welcome to the market!")
     name = input("What is your name? ")
     print(f"Hello {name}! Turn {START_MONEY} coins into {GOAL} in {DAYS} days.")
+    best = load_best_score()
+    if best > 0:
+        print(f"Best score so far: {best} coins.")
     print("Today's rumor changes tomorrow's price, but some rumors are false.")
     print("Commands: buy coffee 2, sell coffee 1, next, quit")
 
@@ -121,6 +140,11 @@ def main():
     result = total_value(money, stock, prices)
     print(f"\n{name}, you finished with {result} coins.")
     print("You reached the goal!" if result >= GOAL else "You missed the goal. Try again!")
+    if result > best:
+        save_best_score(result)
+        print("New best score!")
+    else:
+        print(f"The best score is still {best} coins.")
 
 
 if __name__ == "__main__":
