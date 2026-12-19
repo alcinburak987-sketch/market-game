@@ -13,6 +13,8 @@ RUMORS = [
     ("The sky will be clear for days.", "umbrella", -25),
     ("The coffee harvest was bad this year.", "coffee", 35),
     ("A new coffee shop is giving away free drinks.", "coffee", -20),
+    ("A cold winter is coming and everyone wants hot coffee.", "coffee", 20),
+    ("Young people are switching from coffee to tea.", "coffee", -25),
     ("A famous singer loves this perfume.", "perfume", 25),
     ("Cheap copies of the perfume are everywhere.", "perfume", -30),
 ]
