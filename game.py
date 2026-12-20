@@ -2,6 +2,8 @@
 import random
 from pathlib import Path
 
+from texts import RUMORS, TEXTS
+
 BEST_SCORE_FILE = Path(__file__).with_name("best_score.txt")
 
 START_MONEY = 1000
@@ -11,19 +13,6 @@ INTEREST_PERCENT = 2  # the bank pays this every night on unspent money
 
 START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90, "teddy": 60}
 
-# Each rumor: text, product, expected price change in percent
-RUMORS = [
-    ("Heavy rain is expected this week.", "umbrella", 30),
-    ("The sky will be clear for days.", "umbrella", -25),
-    ("The coffee harvest was bad this year.", "coffee", 35),
-    ("A new coffee shop is giving away free drinks.", "coffee", -20),
-    ("A cold winter is coming and everyone wants hot coffee.", "coffee", 20),
-    ("Young people are switching from coffee to tea.", "coffee", -25),
-    ("A famous singer loves this perfume.", "perfume", 25),
-    ("Cheap copies of the perfume are everywhere.", "perfume", -30),
-    ("Teddy bears are this year's favorite gift.", "teddy", 30),
-    ("Children only want video games now.", "teddy", -25),
-]
 RUMOR_IS_TRUE = 0.75  # 3 out of 4 rumors turn out to be true
 
 
@@ -33,21 +22,20 @@ def change_price(price, percent):
 
 
 def buy(money, stock, prices, product, amount):
-    """Buy products if there is enough money. Return the money left and a message."""
+    """Buy products. Return the money left, or None if there is not enough."""
     cost = prices[product] * amount
     if cost > money:
-        return money, f"Not enough money: you need {cost} coins."
+        return None
     stock[product] += amount
-    return money - cost, f"You bought {amount} {product} for {cost} coins."
+    return money - cost
 
 
 def sell(money, stock, prices, product, amount):
-    """Sell products if the player owns them. Return the new money and a message."""
+    """Sell products. Return the new money, or None if the player owns too few."""
     if amount > stock[product]:
-        return money, f"You only have {stock[product]} {product}."
-    income = prices[product] * amount
+        return None
     stock[product] -= amount
-    return money + income, f"You sold {amount} {product} for {income} coins."
+    return money + prices[product] * amount
 
 
 def nightly_interest(money):
@@ -62,11 +50,10 @@ def total_value(money, stock, prices):
 
 def next_day(prices, rumor):
     """Change the prices for the next day. Return True if the rumor was true."""
-    _, rumor_product, percent = rumor
     is_true = random.random() < RUMOR_IS_TRUE
     for product in prices:
-        if product == rumor_product:
-            change = percent if is_true else -percent
+        if product == rumor["product"]:
+            change = rumor["percent"] if is_true else -rumor["percent"]
         else:
             change = random.randint(-5, 5)
         prices[product] = change_price(prices[product], change)
@@ -86,47 +73,93 @@ def save_best_score(score):
     BEST_SCORE_FILE.write_text(str(score))
 
 
-def show_day(day, money, stock, prices, rumor):
+def simplify(text):
+    """Return lowercase text without Turkish letters, so ŞEMSİYE and semsiye match."""
+    return text.replace("İ", "i").lower().translate(str.maketrans("çğıöşü", "cgiosu"))
+
+
+def ask_language():
+    """Ask until the player picks a language. Return "tr" or "en"."""
+    while True:
+        answer = simplify(input("Türkçe / English? (tr/en) ").strip())
+        if answer in ("tr", "turkce"):
+            return "tr"
+        if answer in ("en", "english"):
+            return "en"
+
+
+def read_command(line, text):
+    """Turn a typed line into (command, product, amount), or None if it is wrong."""
+    commands = {simplify(word): command for command, word in text["commands"].items()}
+    products = {simplify(word): product for product, word in text["products"].items()}
+    words = simplify(line).split()
+    if len(words) == 1 and commands.get(words[0]) in ("next", "quit"):
+        return commands[words[0]], None, None
+    if (
+        len(words) == 3
+        and commands.get(words[0]) in ("buy", "sell")
+        and words[1] in products
+        and words[2].isdecimal()
+        and int(words[2]) > 0
+    ):
+        return commands[words[0]], products[words[1]], int(words[2])
+    return None
+
+
+def show_day(day, money, stock, prices, rumor_text, text):
     """Print everything the player needs to decide."""
-    print(f"\n--- Day {day} of {DAYS} ---")
-    print("Rumor:", rumor[0])
+    print()
+    print(text["day"].format(day=day, days=DAYS))
+    print(text["rumor"].format(rumor=rumor_text))
     for product in prices:
-        print(f"  {product:<10} {prices[product]:>4} coins   you have {stock[product]}")
-    print(f"Money: {money} coins   Total: {total_value(money, stock, prices)} coins")
+        print(text["price"].format(
+            product=text["products"][product], price=prices[product], amount=stock[product]
+        ))
+    print(text["money"].format(money=money, total=total_value(money, stock, prices)))
 
 
-def play_day(money, stock, prices):
+def play_day(money, stock, prices, text):
     """Let the player trade until the day ends. Return the money, or None to quit."""
     while True:
-        words = input("> ").lower().split()
-        if words == ["next"]:
+        command = read_command(input("> "), text)
+        if command is None:
+            print(text["help"])
+            continue
+        action, product, amount = command
+        if action == "next":
             return money
-        if words == ["quit"]:
+        if action == "quit":
             return None
-        if (
-            len(words) == 3
-            and words[0] in ("buy", "sell")
-            and words[1] in prices
-            and words[2].isdecimal()
-            and int(words[2]) > 0
-        ):
-            action = buy if words[0] == "buy" else sell
-            money, message = action(money, stock, prices, words[1], int(words[2]))
-            print(f"{message} Money: {money} coins.")
+
+        if action == "buy":
+            new_money = buy(money, stock, prices, product, amount)
+            message = text["no_money"] if new_money is None else text["bought"]
         else:
-            print("Try: buy coffee 2, sell coffee 1, next, quit")
+            new_money = sell(money, stock, prices, product, amount)
+            message = text["no_stock"] if new_money is None else text["sold"]
+        if new_money is not None:
+            money = new_money
+        print(message.format(
+            amount=amount,
+            product=text["products"][product],
+            coins=prices[product] * amount,
+            money=money,
+            owned=stock[product],
+        ))
 
 
 def main():
-    print("Welcome to the market!")
-    name = input("What is your name? ")
-    print(f"Hello {name}! Turn {START_MONEY} coins into {GOAL} in {DAYS} days.")
+    language = ask_language()
+    text = TEXTS[language]
+    print(text["welcome"])
+    name = input(text["ask_name"])
+    print(text["goal"].format(name=name, start=START_MONEY, goal=GOAL, days=DAYS))
     best = load_best_score()
     if best > 0:
-        print(f"Best score so far: {best} coins.")
-    print("Today's rumor changes tomorrow's price, but some rumors are false.")
-    print(f"Money you do not spend earns {INTEREST_PERCENT}% interest every night.")
-    print("Commands: buy coffee 2, sell coffee 1, next, quit")
+        print(text["best"].format(best=best))
+    print(text["rule_rumor"])
+    print(text["rule_bank"].format(percent=INTEREST_PERCENT))
+    print(text["help"])
 
     money = START_MONEY
     prices = START_PRICES.copy()
@@ -134,27 +167,25 @@ def main():
 
     for day in range(1, DAYS + 1):
         rumor = random.choice(RUMORS)
-        show_day(day, money, stock, prices, rumor)
-        money = play_day(money, stock, prices)
+        show_day(day, money, stock, prices, rumor[language], text)
+        money = play_day(money, stock, prices, text)
         if money is None:
-            print("Goodbye!")
+            print(text["bye"])
             return
-        if next_day(prices, rumor):
-            print("The rumor was true!")
-        else:
-            print("The rumor was false!")
+        print(text["rumor_true"] if next_day(prices, rumor) else text["rumor_false"])
         interest = nightly_interest(money)
         money += interest
-        print(f"The bank paid you {interest} coins of interest.")
+        print(text["interest"].format(interest=interest))
 
     result = total_value(money, stock, prices)
-    print(f"\n{name}, you finished with {result} coins.")
-    print("You reached the goal!" if result >= GOAL else "You missed the goal. Try again!")
+    print()
+    print(text["result"].format(name=name, result=result))
+    print(text["won"] if result >= GOAL else text["lost"])
     if result > best:
         save_best_score(result)
-        print("New best score!")
+        print(text["new_best"])
     else:
-        print(f"The best score is still {best} coins.")
+        print(text["old_best"].format(best=best))
 
 
 if __name__ == "__main__":
