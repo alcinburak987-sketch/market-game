@@ -65,9 +65,13 @@ class GameTest(unittest.TestCase):
             self.assertFalse(game.next_day(self.prices, ("", "coffee", 50)))
         self.assertEqual(self.prices["coffee"], 20)
 
-    def test_game_without_trading_keeps_the_money(self):
+    def test_interest_is_a_percent_of_the_money(self):
+        self.assertEqual(game.nightly_interest(1000), 20)
+        self.assertEqual(game.nightly_interest(0), 0)
+
+    def test_game_without_trading_earns_compound_interest(self):
         text = run_game(["Ada"] + ["next"] * game.DAYS)
-        self.assertIn("Ada, you finished with 1000 coins.", text)
+        self.assertIn("Ada, you finished with 1219 coins.", text)
 
     def test_wrong_commands_do_not_crash(self):
         wrong = ["", "buy", "buy tea 1", "buy coffee -1", "buy coffee 0", "buy coffee x"]
@@ -83,7 +87,7 @@ class GameTest(unittest.TestCase):
     def test_first_finished_game_saves_the_best_score(self):
         text = run_game(["Ada"] + ["next"] * game.DAYS)
         self.assertIn("New best score!", text)
-        self.assertEqual(game.load_best_score(), 1000)
+        self.assertEqual(game.load_best_score(), 1219)
 
     def test_lower_result_keeps_the_best_score(self):
         game.save_best_score(1800)

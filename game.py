@@ -7,6 +7,7 @@ BEST_SCORE_FILE = Path(__file__).with_name("best_score.txt")
 START_MONEY = 1000
 GOAL = 1500
 DAYS = 10
+INTEREST_PERCENT = 2  # the bank pays this every night on unspent money
 
 START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90, "teddy": 60}
 
@@ -47,6 +48,11 @@ def sell(money, stock, prices, product, amount):
     income = prices[product] * amount
     stock[product] -= amount
     return money + income, f"You sold {amount} {product} for {income} coins."
+
+
+def nightly_interest(money):
+    """Return the interest the bank pays for one night."""
+    return round(money * INTEREST_PERCENT / 100)
 
 
 def total_value(money, stock, prices):
@@ -119,6 +125,7 @@ def main():
     if best > 0:
         print(f"Best score so far: {best} coins.")
     print("Today's rumor changes tomorrow's price, but some rumors are false.")
+    print(f"Money you do not spend earns {INTEREST_PERCENT}% interest every night.")
     print("Commands: buy coffee 2, sell coffee 1, next, quit")
 
     money = START_MONEY
@@ -136,6 +143,9 @@ def main():
             print("The rumor was true!")
         else:
             print("The rumor was false!")
+        interest = nightly_interest(money)
+        money += interest
+        print(f"The bank paid you {interest} coins of interest.")
 
     result = total_value(money, stock, prices)
     print(f"\n{name}, you finished with {result} coins.")

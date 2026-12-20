@@ -6,6 +6,9 @@ and teddy bears, and turn 1000 coins into 1500 in 10 days.
 Every day brings a rumor about one product. If it is true, tomorrow's price moves
 the way you expect. One in four rumors is false, and then the price moves the other way.
 
+Money you do not spend earns 2% interest every night, so every purchase is a choice
+between a safe gain and a risky one.
+
 ## Play
 
 ```
