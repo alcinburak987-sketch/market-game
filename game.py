@@ -1,19 +1,24 @@
 """Market Game: buy and sell everyday products before the prices change."""
+import json
 import random
 from pathlib import Path
 
 from texts import EVENTS, RUMORS, TEXTS
 
-BEST_SCORE_FILE = Path(__file__).with_name("best_score.txt")
+BEST_SCORES_FILE = Path(__file__).with_name("best_scores.json")
 
 START_MONEY = 1000
-GOAL = 1500
 DAYS = 10
 INTEREST_PERCENT = 2  # the bank pays this every night on unspent money
 
 START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90, "teddy": 60}
 
-RUMOR_IS_TRUE = 0.75  # 3 out of 4 rumors turn out to be true
+# A harder game has a higher goal and fewer true rumors
+DIFFICULTIES = {
+    "easy": {"goal": 1400, "true_percent": 85},
+    "normal": {"goal": 1500, "true_percent": 75},
+    "hard": {"goal": 1700, "true_percent": 65},
+}
 EVENT_CHANCE = 0.3  # a surprise happens on about 3 out of 10 nights
 
 
@@ -49,9 +54,9 @@ def total_value(money, stock, prices):
     return money + sum(prices[product] * stock[product] for product in stock)
 
 
-def next_day(prices, rumor):
+def next_day(prices, rumor, true_percent):
     """Change the prices for the next day. Return True if the rumor was true."""
-    is_true = random.random() < RUMOR_IS_TRUE
+    is_true = random.random() < true_percent / 100
     for product in prices:
         if product == rumor["product"]:
             change = rumor["percent"] if is_true else -rumor["percent"]
@@ -79,17 +84,17 @@ def apply_event(event, money, stock):
     return money, abs(change)
 
 
-def load_best_score():
-    """Return the saved best score, or 0 if there is none yet."""
+def load_best_scores():
+    """Return the saved best score of each difficulty, or {} if there are none yet."""
     try:
-        return int(BEST_SCORE_FILE.read_text())
+        return json.loads(BEST_SCORES_FILE.read_text())
     except (FileNotFoundError, ValueError):
-        return 0
+        return {}
 
 
-def save_best_score(score):
-    """Write the best score to a file so it is kept after the game closes."""
-    BEST_SCORE_FILE.write_text(str(score))
+def save_best_score(difficulty, score):
+    """Write the new best score to a file so it is kept after the game closes."""
+    BEST_SCORES_FILE.write_text(json.dumps({**load_best_scores(), difficulty: score}))
 
 
 def simplify(text):
@@ -105,6 +110,15 @@ def ask_language():
             return "tr"
         if answer in ("en", "english"):
             return "en"
+
+
+def ask_difficulty(text):
+    """Ask until the player picks a difficulty. Return "easy", "normal" or "hard"."""
+    names = {simplify(word): name for name, word in text["difficulties"].items()}
+    while True:
+        answer = simplify(input(text["ask_difficulty"]).strip())
+        if answer in names:
+            return names[answer]
 
 
 def read_command(line, text):
@@ -172,11 +186,14 @@ def main():
     text = TEXTS[language]
     print(text["welcome"])
     name = input(text["ask_name"])
-    print(text["goal"].format(name=name, start=START_MONEY, goal=GOAL, days=DAYS))
-    best = load_best_score()
+    difficulty = ask_difficulty(text)
+    goal = DIFFICULTIES[difficulty]["goal"]
+    true_percent = DIFFICULTIES[difficulty]["true_percent"]
+    print(text["goal"].format(name=name, start=START_MONEY, goal=goal, days=DAYS))
+    best = load_best_scores().get(difficulty, 0)
     if best > 0:
-        print(text["best"].format(best=best))
-    print(text["rule_rumor"])
+        print(text["best"].format(difficulty=text["difficulties"][difficulty], best=best))
+    print(text["rule_rumor"].format(percent=true_percent))
     print(text["rule_bank"].format(percent=INTEREST_PERCENT))
     print(text["help"])
 
@@ -191,7 +208,8 @@ def main():
         if money is None:
             print(text["bye"])
             return
-        print(text["rumor_true"] if next_day(prices, rumor) else text["rumor_false"])
+        rumor_was_true = next_day(prices, rumor, true_percent)
+        print(text["rumor_true"] if rumor_was_true else text["rumor_false"])
         interest = nightly_interest(money)
         money += interest
         print(text["interest"].format(interest=interest))
@@ -203,9 +221,9 @@ def main():
     result = total_value(money, stock, prices)
     print()
     print(text["result"].format(name=name, result=result))
-    print(text["won"] if result >= GOAL else text["lost"])
+    print(text["won"] if result >= goal else text["lost"])
     if result > best:
-        save_best_score(result)
+        save_best_score(difficulty, result)
         print(text["new_best"])
     else:
         print(text["old_best"].format(best=best))

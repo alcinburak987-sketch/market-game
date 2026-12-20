@@ -1,4 +1,4 @@
 __pycache__/
 .venv/
 .vscode/
-best_score.txt
+best_scores.json

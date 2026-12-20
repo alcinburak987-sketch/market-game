@@ -26,9 +26,9 @@ class GameTest(unittest.TestCase):
         # Use a temporary file so the tests never touch the real best score
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.score_file = Path(folder.name) / "best_score.txt"
+        self.score_file = Path(folder.name) / "best_scores.json"
         # No surprises either, so every result can be predicted
-        for name, value in (("BEST_SCORE_FILE", self.score_file), ("EVENT_CHANCE", 0)):
+        for name, value in (("BEST_SCORES_FILE", self.score_file), ("EVENT_CHANCE", 0)):
             patcher = patch(f"game.{name}", value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -57,12 +57,12 @@ class GameTest(unittest.TestCase):
 
     def test_true_rumor_moves_price_as_expected(self):
         with patch("game.random.random", return_value=0):
-            self.assertTrue(game.next_day(self.prices, {"product": "coffee", "percent": 50}))
+            self.assertTrue(game.next_day(self.prices, {"product": "coffee", "percent": 50}, 75))
         self.assertEqual(self.prices["coffee"], 60)
 
     def test_false_rumor_moves_price_the_other_way(self):
         with patch("game.random.random", return_value=0.99):
-            self.assertFalse(game.next_day(self.prices, {"product": "coffee", "percent": 50}))
+            self.assertFalse(game.next_day(self.prices, {"product": "coffee", "percent": 50}, 75))
         self.assertEqual(self.prices["coffee"], 20)
 
     def test_interest_is_a_percent_of_the_money(self):
@@ -70,46 +70,46 @@ class GameTest(unittest.TestCase):
         self.assertEqual(game.nightly_interest(0), 0)
 
     def test_game_without_trading_earns_compound_interest(self):
-        text = run_game(["en", "Ada"] + ["next"] * game.DAYS)
+        text = run_game(["en", "Ada", "normal"] + ["next"] * game.DAYS)
         self.assertIn("Ada, you finished with 1219 coins.", text)
 
     def test_wrong_commands_do_not_crash(self):
         wrong = ["", "buy", "buy tea 1", "buy coffee -1", "buy coffee 0", "buy coffee x", "next 2"]
-        text = run_game(["en", "Ada"] + wrong + ["quit"])
+        text = run_game(["en", "Ada", "normal"] + wrong + ["quit"])
         self.assertEqual(text.count("Commands:"), len(wrong) + 1)
         self.assertIn("Goodbye!", text)
 
     def test_failed_trades_keep_the_money(self):
-        text = run_game(["en", "Ada", "buy perfume 5", "sell teddy 1", "buy coffee 1", "quit"])
+        text = run_game(["en", "Ada", "normal", "buy perfume 5", "sell teddy 1", "buy coffee 1", "quit"])
         self.assertIn("Not enough money: you need 1250 coins.", text)
         self.assertIn("You only have 0 teddy.", text)
         self.assertIn("You bought 1 coffee for 40 coins. Money: 960 coins.", text)
 
     def test_best_score_is_zero_without_a_usable_file(self):
-        self.assertEqual(game.load_best_score(), 0)
+        self.assertEqual(game.load_best_scores(), {})
         self.score_file.write_text("broken")
-        self.assertEqual(game.load_best_score(), 0)
+        self.assertEqual(game.load_best_scores(), {})
 
     def test_first_finished_game_saves_the_best_score(self):
-        text = run_game(["en", "Ada"] + ["next"] * game.DAYS)
+        text = run_game(["en", "Ada", "normal"] + ["next"] * game.DAYS)
         self.assertIn("New best score!", text)
-        self.assertEqual(game.load_best_score(), 1219)
+        self.assertEqual(game.load_best_scores(), {"normal": 1219})
 
     def test_lower_result_keeps_the_best_score(self):
-        game.save_best_score(1800)
-        text = run_game(["en", "Ada"] + ["next"] * game.DAYS)
+        game.save_best_score("normal", 1800)
+        text = run_game(["en", "Ada", "normal"] + ["next"] * game.DAYS)
         self.assertIn("The best score is still 1800 coins.", text)
-        self.assertEqual(game.load_best_score(), 1800)
+        self.assertEqual(game.load_best_scores(), {"normal": 1800})
 
     def test_quitting_does_not_save_a_score(self):
-        run_game(["en", "Ada", "quit"])
+        run_game(["en", "Ada", "normal", "quit"])
         self.assertFalse(self.score_file.exists())
 
     def test_language_is_asked_again_after_a_wrong_answer(self):
-        self.assertIn("Pazara hoş geldin!", run_game(["", "de", " TÜRKÇE ", "Ada", "çık"]))
+        self.assertIn("Pazara hoş geldin!", run_game(["", "de", " TÜRKÇE ", "Ada", "normal", "çık"]))
 
     def test_whole_game_works_in_turkish(self):
-        text = run_game(["tr", "Ada", "al kahve 2", "sat kahve 2"] + ["devam"] * game.DAYS)
+        text = run_game(["tr", "Ada", "normal", "al kahve 2", "sat kahve 2"] + ["devam"] * game.DAYS)
         self.assertIn("2 kahve aldın, 80 para ödedin. Kalan paran: 920.", text)
         self.assertIn("Ada, oyunu 1219 parayla bitirdin.", text)
 
@@ -164,8 +164,30 @@ class GameTest(unittest.TestCase):
 
     def test_events_show_up_in_the_game(self):
         with patch("game.EVENT_CHANCE", 1):
-            text = run_game(["tr", "Ada"] + ["devam"] * game.DAYS)
+            text = run_game(["tr", "Ada", "normal"] + ["devam"] * game.DAYS)
         self.assertEqual(text.count("Sürpriz!"), game.DAYS)
+
+    def test_each_difficulty_has_its_own_goal_and_best_score(self):
+        self.assertEqual(game.DIFFICULTIES.keys(), TEXTS["tr"]["difficulties"].keys())
+        for word, goal in (("kolay", 1400), ("NORMAL", 1500), ("zor", 1700)):
+            text = run_game(["tr", "Ada", "", "imkansız", word] + ["devam"] * game.DAYS)
+            self.assertIn(f"1000 paranı {goal} yapmaya", text)
+            self.assertIn("Yeni rekor!", text)
+        self.assertEqual(game.load_best_scores(), {"easy": 1219, "normal": 1219, "hard": 1219})
+
+    def test_harder_games_have_fewer_true_rumors(self):
+        rumor = {"product": "coffee", "percent": 50}
+        with patch("game.random.random", return_value=0.7):
+            for difficulty, expected in (("easy", True), ("normal", True), ("hard", False)):
+                percent = game.DIFFICULTIES[difficulty]["true_percent"]
+                self.assertEqual(game.next_day(self.prices, rumor, percent), expected)
+
+    def test_result_is_compared_with_the_chosen_goal(self):
+        with patch("game.INTEREST_PERCENT", 4):  # ten nights turn 1000 coins into 1481
+            easy = run_game(["en", "Ada", "easy"] + ["next"] * game.DAYS)
+            hard = run_game(["en", "Ada", "hard"] + ["next"] * game.DAYS)
+        self.assertIn("You reached the goal!", easy)
+        self.assertIn("You missed the goal.", hard)
 
 
 if __name__ == "__main__":

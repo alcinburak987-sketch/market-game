@@ -1,11 +1,17 @@
 # Market Game
 
 A small text game in Python. Buy and sell coffee, perfume, umbrellas
-and teddy bears, and turn 1000 coins into 1500 in 10 days.
+and teddy bears, and grow your 1000 coins in 10 days.
 Play in English or Turkish: the game asks at the start.
 
 Every day brings a rumor about one product. If it is true, tomorrow's price moves
-the way you expect. One in four rumors is false, and then the price moves the other way.
+the way you expect. If it is false, the price moves the other way.
+
+| Difficulty | Goal | True rumors |
+|---|---|---|
+| easy | 1400 coins | 85% |
+| normal | 1500 coins | 75% |
+| hard | 1700 coins | 65% |
 
 Money you do not spend earns 2% interest every night, so every purchase is a choice
 between a safe gain and a risky one. On some nights a surprise event happens, good or bad.
@@ -21,7 +27,7 @@ On Windows you can also double-click `play.bat`.
 Commands: `buy coffee 2`, `sell coffee 1`, `next`, `quit`
 (in Turkish: `al kahve 2`, `sat kahve 1`, `devam`, `çık`)
 
-Your best score is saved in `best_score.txt` next to the game.
+Your best score for each difficulty is saved in `best_scores.json` next to the game.
 
 ## Test
 
