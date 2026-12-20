@@ -2,7 +2,7 @@
 import random
 from pathlib import Path
 
-from texts import RUMORS, TEXTS
+from texts import EVENTS, RUMORS, TEXTS
 
 BEST_SCORE_FILE = Path(__file__).with_name("best_score.txt")
 
@@ -14,6 +14,7 @@ INTEREST_PERCENT = 2  # the bank pays this every night on unspent money
 START_PRICES = {"coffee": 40, "perfume": 250, "umbrella": 90, "teddy": 60}
 
 RUMOR_IS_TRUE = 0.75  # 3 out of 4 rumors turn out to be true
+EVENT_CHANCE = 0.3  # a surprise happens on about 3 out of 10 nights
 
 
 def change_price(price, percent):
@@ -58,6 +59,24 @@ def next_day(prices, rumor):
             change = random.randint(-5, 5)
         prices[product] = change_price(prices[product], change)
     return is_true
+
+
+def possible_events(money, stock):
+    """Return the events that can happen: nobody can lose what they do not have."""
+    owned = {"money": money, **stock}
+    return [event for event in EVENTS if event["amount"] > 0 or owned[event["changes"]] > 0]
+
+
+def apply_event(event, money, stock):
+    """Apply a surprise event. Return the new money and how much was won or lost."""
+    target = event["changes"]
+    owned = money if target == "money" else stock[target]
+    change = max(event["amount"], -owned)  # never go below zero
+    if target == "money":
+        money += change
+    else:
+        stock[target] += change
+    return money, abs(change)
 
 
 def load_best_score():
@@ -176,6 +195,10 @@ def main():
         interest = nightly_interest(money)
         money += interest
         print(text["interest"].format(interest=interest))
+        if random.random() < EVENT_CHANCE:
+            event = random.choice(possible_events(money, stock))
+            money, amount = apply_event(event, money, stock)
+            print(text["surprise"].format(event=event[language].format(amount=amount)))
 
     result = total_value(money, stock, prices)
     print()

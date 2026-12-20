@@ -27,6 +27,7 @@ TEXTS = {
         "rumor_true": "The rumor was true!",
         "rumor_false": "The rumor was false!",
         "interest": "The bank paid you {interest} coins of interest.",
+        "surprise": "Surprise! {event}",
         "result": "{name}, you finished with {result} coins.",
         "won": "You reached the goal!",
         "lost": "You missed the goal. Try again!",
@@ -60,6 +61,7 @@ TEXTS = {
         "rumor_true": "Söylenti doğru çıktı!",
         "rumor_false": "Söylenti yalan çıktı!",
         "interest": "Banka sana {interest} para faiz verdi.",
+        "surprise": "Sürpriz! {event}",
         "result": "{name}, oyunu {result} parayla bitirdin.",
         "won": "Hedefe ulaştın!",
         "lost": "Hedefe ulaşamadın. Tekrar dene!",
@@ -130,5 +132,45 @@ RUMORS = [
         "tr": "Çocuklar artık sadece video oyunu istiyor.",
         "product": "teddy",
         "percent": -25,
+    },
+]
+
+# Each surprise event: text in both languages, what changes ("money" or a product), how much
+EVENTS = [
+    {
+        "en": "You found {amount} coins on the street!",
+        "tr": "Yerde {amount} para buldun!",
+        "changes": "money",
+        "amount": 50,
+    },
+    {
+        "en": "Your stall was voted the best today. You won {amount} coins!",
+        "tr": "Tezgâhın günün en iyisi seçildi, {amount} para ödül kazandın!",
+        "changes": "money",
+        "amount": 80,
+    },
+    {
+        "en": "You lost your wallet with {amount} coins in it.",
+        "tr": "Cüzdanını düşürdün, {amount} paran gitti.",
+        "changes": "money",
+        "amount": -60,
+    },
+    {
+        "en": "A friend gave you a gift: {amount} teddy!",
+        "tr": "Arkadaşın sana {amount} ayıcık hediye etti!",
+        "changes": "teddy",
+        "amount": 1,
+    },
+    {
+        "en": "A thief came at night and stole some of your coffee: {amount} lost.",
+        "tr": "Gece hırsız girdi, {amount} kahveni çaldı.",
+        "changes": "coffee",
+        "amount": -3,
+    },
+    {
+        "en": "A strong wind broke some of your umbrellas: {amount} lost.",
+        "tr": "Sert rüzgâr {amount} şemsiyeni kırdı.",
+        "changes": "umbrella",
+        "amount": -2,
     },
 ]

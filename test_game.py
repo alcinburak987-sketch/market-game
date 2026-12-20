@@ -7,7 +7,7 @@ from string import Formatter
 from unittest.mock import patch
 
 import game
-from texts import RUMORS, TEXTS
+from texts import EVENTS, RUMORS, TEXTS
 
 
 def run_game(answers):
@@ -27,9 +27,11 @@ class GameTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.score_file = Path(folder.name) / "best_score.txt"
-        patcher = patch("game.BEST_SCORE_FILE", self.score_file)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # No surprises either, so every result can be predicted
+        for name, value in (("BEST_SCORE_FILE", self.score_file), ("EVENT_CHANCE", 0)):
+            patcher = patch(f"game.{name}", value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def test_buy_takes_money_and_adds_stock(self):
         self.assertEqual(game.buy(100, self.stock, self.prices, "coffee", 2), 20)
@@ -135,6 +137,35 @@ class GameTest(unittest.TestCase):
         for rumor in RUMORS:
             self.assertIn(rumor["product"], game.START_PRICES)
             self.assertTrue(rumor["en"] and rumor["tr"])
+
+    def test_event_changes_money_or_stock(self):
+        money, amount = game.apply_event({"changes": "money", "amount": 50}, 100, self.stock)
+        self.assertEqual((money, amount), (150, 50))
+        money, amount = game.apply_event({"changes": "perfume", "amount": 1}, 100, self.stock)
+        self.assertEqual((money, amount, self.stock["perfume"]), (100, 1, 1))
+
+    def test_event_never_takes_more_than_the_player_has(self):
+        money, amount = game.apply_event({"changes": "money", "amount": -60}, 25, self.stock)
+        self.assertEqual((money, amount), (0, 25))
+        _, amount = game.apply_event({"changes": "coffee", "amount": -3}, 0, self.stock)
+        self.assertEqual((amount, self.stock["coffee"]), (2, 0))
+
+    def test_player_without_anything_gets_only_good_events(self):
+        empty = {product: 0 for product in game.START_PRICES}
+        events = game.possible_events(0, empty)
+        self.assertTrue(events)
+        self.assertTrue(all(event["amount"] > 0 for event in events))
+
+    def test_every_event_works_in_both_languages(self):
+        for event in EVENTS:
+            self.assertIn(event["changes"], ["money", *game.START_PRICES])
+            for language in TEXTS:
+                self.assertIn("{amount}", event[language])
+
+    def test_events_show_up_in_the_game(self):
+        with patch("game.EVENT_CHANCE", 1):
+            text = run_game(["tr", "Ada"] + ["devam"] * game.DAYS)
+        self.assertEqual(text.count("Sürpriz!"), game.DAYS)
 
 
 if __name__ == "__main__":

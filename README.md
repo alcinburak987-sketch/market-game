@@ -8,7 +8,7 @@ Every day brings a rumor about one product. If it is true, tomorrow's price move
 the way you expect. One in four rumors is false, and then the price moves the other way.
 
 Money you do not spend earns 2% interest every night, so every purchase is a choice
-between a safe gain and a risky one.
+between a safe gain and a risky one. On some nights a surprise event happens, good or bad.
 
 ## Play
 
