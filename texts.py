@@ -173,4 +173,28 @@ EVENTS = [
         "changes": "umbrella",
         "amount": -2,
     },
+    {
+        "en": "It is exam week and tired students left you {amount} coins in tips!",
+        "tr": "Sınav haftası başladı, uykusuz öğrenciler {amount} para bahşiş bıraktı!",
+        "changes": "money",
+        "amount": 70,
+    },
+    {
+        "en": "You won the campus raffle. Your prize is coffee: {amount} more!",
+        "tr": "Kampüsteki çekilişi kazandın, ödülün {amount} kahve!",
+        "changes": "coffee",
+        "amount": 2,
+    },
+    {
+        "en": "The rain in Düzce did not stop. Repairing your stall cost {amount} coins.",
+        "tr": "Düzce'de yağmur dinmedi, ıslanan tezgâhın tamiri {amount} para tuttu.",
+        "changes": "money",
+        "amount": -50,
+    },
+    {
+        "en": "A cat jumped on the shelf and broke some perfume: {amount} lost.",
+        "tr": "Kedi rafa atladı, {amount} parfümün kırıldı.",
+        "changes": "perfume",
+        "amount": -1,
+    },
 ]
