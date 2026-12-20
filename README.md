@@ -4,6 +4,9 @@ A small text game in Python. Buy and sell coffee, perfume, umbrellas
 and teddy bears, and grow your 1000 coins in 10 days.
 Play in English or Turkish: the game asks at the start.
 
+There is also a [Unity version with buttons](https://github.com/alcinburak987-sketch/market-game-unity),
+written in C# with the same rules.
+
 Every day brings a rumor about one product. If it is true, tomorrow's price moves
 the way you expect. If it is false, the price moves the other way.
 
