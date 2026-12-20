@@ -16,6 +16,8 @@ between a safe gain and a risky one. On some nights a surprise event happens, go
 py game.py
 ```
 
+On Windows you can also double-click `play.bat`.
+
 Commands: `buy coffee 2`, `sell coffee 1`, `next`, `quit`
 (in Turkish: `al kahve 2`, `sat kahve 1`, `devam`, `çık`)
 
