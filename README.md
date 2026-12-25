@@ -1,5 +1,7 @@
 # Market Game
 
+[![Tests](https://github.com/alcinburak987-sketch/market-game/actions/workflows/tests.yml/badge.svg)](https://github.com/alcinburak987-sketch/market-game/actions/workflows/tests.yml)
+
 A small text game in Python. Buy and sell coffee, perfume, umbrellas
 and teddy bears, and grow your 1000 coins in 10 days.
 Play in English or Turkish: the game asks at the start.
